@@ -37,11 +37,23 @@ struct gauge_t
     }; static_assert(sizeof(ghost_gauge_t) == 0x300);
 
     auto static p1_ghost_gauge() -> ghost_gauge_t*
-        { return reinterpret_cast<ghost_gauge_t*>(offsets::gauge_data_ptr + offsets::gauge_data_ghost_offset); }
+    {
+        if (offsets::flat_p1_graph_ptr != 0)
+            return reinterpret_cast<ghost_gauge_t*>(offsets::flat_p1_graph_ptr);
+        return reinterpret_cast<ghost_gauge_t*>(offsets::gauge_data_ptr + offsets::gauge_data_ghost_offset);
+    }
     auto static p2_ghost_gauge() -> ghost_gauge_t*
-        { return reinterpret_cast<ghost_gauge_t*>(offsets::gauge_data_ptr + offsets::gauge_data_player_offset + offsets::gauge_data_ghost_offset); }
+    {
+        if (offsets::flat_p2_graph_ptr != 0)
+            return reinterpret_cast<ghost_gauge_t*>(offsets::flat_p2_graph_ptr);
+        return reinterpret_cast<ghost_gauge_t*>(offsets::gauge_data_ptr + offsets::gauge_data_player_offset + offsets::gauge_data_ghost_offset);
+    }
     auto static gauge_point_count() -> std::int16_t
-        { return *reinterpret_cast<std::int16_t*>(offsets::gauge_data_ptr + offsets::gauge_data_count_offset); }
+    {
+        if (offsets::flat_graph_count_ptr != 0)
+            return *reinterpret_cast<std::int16_t*>(offsets::flat_graph_count_ptr);
+        return *reinterpret_cast<std::int16_t*>(offsets::gauge_data_ptr + offsets::gauge_data_count_offset);
+    }
 };
 
 struct state_t

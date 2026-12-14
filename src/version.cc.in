@@ -1,8 +1,15 @@
 #include "version.h"
 #include "../../src/bm2dx_offsets.h"
 
+#cmakedefine01 HAS_RESOLVED_GAUGE_DATA_PTR
+#cmakedefine01 HAS_RESOLVED_FLAT_GRAPH_DATA
+#cmakedefine01 HAS_RESOLVED_IS_DAN_PRACTICE_FN
+#cmakedefine01 HAS_RESOLVED_RESULT_GRAPH_PTR
 #cmakedefine01 HAS_RESOLVED_TARGET_QUICK_RETRY
 #cmakedefine01 HAS_RESOLVED_WIDE_GAUGE_VALUES
+#cmakedefine01 HAS_RESOLVED_HAS_RESULT_GRAPH_STATE
+#cmakedefine01 HAS_RESOLVED_GAUGE_RENDER_PLAYER_SOURCE
+#cmakedefine01 HAS_RESOLVED_GAUGE_RENDER_PLAYER_STACK_OFFSET
 
 struct bm2dx_impl_@EXPECTED_BM2DX_PRODUCT_VERSION@_@EXPECTED_BM2DX_PRODUCT_TYPE@ final: binary_info
 {
@@ -24,24 +31,34 @@ struct bm2dx_impl_@EXPECTED_BM2DX_PRODUCT_VERSION@_@EXPECTED_BM2DX_PRODUCT_TYPE@
         offsets::gauge_render_texture_fn = (base + @RESOLVED_GAUGE_RENDER_TEXTURE_FN@);
 
         offsets::state_ptr = (base + @RESOLVED_STATE_PTR@);
+#if HAS_RESOLVED_GAUGE_DATA_PTR
         offsets::gauge_data_ptr = (base + @RESOLVED_GAUGE_DATA_PTR@);
+        offsets::gauge_data_ghost_offset = @RESOLVED_GAUGE_DATA_GHOST_OFFSET@;
+        offsets::gauge_data_count_offset = @RESOLVED_GAUGE_DATA_COUNT_OFFSET@;
+        offsets::gauge_data_player_offset = @RESOLVED_GAUGE_DATA_PLAYER_OFFSET@;
+#endif
+#if HAS_RESOLVED_FLAT_GRAPH_DATA
+        offsets::flat_graph_count_ptr = (base + @RESOLVED_FLAT_GRAPH_COUNT_PTR@);
+        offsets::flat_p1_graph_ptr = (base + @RESOLVED_FLAT_P1_GRAPH_PTR@);
+        offsets::flat_p2_graph_ptr = (base + @RESOLVED_FLAT_P2_GRAPH_PTR@);
+#endif
         offsets::option_data_ptr = (base + @RESOLVED_OPTION_DATA_PTR@);
 
         offsets::get_gauge_fn = (base + @RESOLVED_GET_GAUGE_FN@);
         offsets::set_gauge_fn = (base + @RESOLVED_SET_GAUGE_FN@);
+#if HAS_RESOLVED_IS_DAN_PRACTICE_FN
         offsets::is_dan_practice_fn = (base + @RESOLVED_IS_DAN_PRACTICE_FN@);
-
-        offsets::gauge_data_ghost_offset = @RESOLVED_GAUGE_DATA_GHOST_OFFSET@;
-        offsets::gauge_data_count_offset = @RESOLVED_GAUGE_DATA_COUNT_OFFSET@;
-        offsets::gauge_data_player_offset = @RESOLVED_GAUGE_DATA_PLAYER_OFFSET@;
+#endif
 
         offsets::input_ptr = (base + @RESOLVED_INPUT_PTR@);
 
         offsets::p1_groove_gauge_ptr = (base + @RESOLVED_P1_GROOVE_GAUGE_PTR@);
         offsets::p2_groove_gauge_ptr = (base + @RESOLVED_P2_GROOVE_GAUGE_PTR@);
 
+#if HAS_RESOLVED_RESULT_GRAPH_PTR
         offsets::p1_result_graph_ptr = (base + @RESOLVED_P1_RESULT_GRAPH_PTR@);
         offsets::p2_result_graph_ptr = (base + @RESOLVED_P2_RESULT_GRAPH_PTR@);
+#endif
 
         offsets::p1_chart_judgement_ptr = (base + @RESOLVED_P1_CHART_JUDGEMENT_PTR@);
         offsets::p2_chart_judgement_ptr = (base + @RESOLVED_P2_CHART_JUDGEMENT_PTR@);
@@ -66,6 +83,18 @@ struct bm2dx_impl_@EXPECTED_BM2DX_PRODUCT_VERSION@_@EXPECTED_BM2DX_PRODUCT_TYPE@
 
 #if HAS_RESOLVED_WIDE_GAUGE_VALUES
         offsets::wide_gauge_values = (@RESOLVED_WIDE_GAUGE_VALUES@ == 1);
+#endif
+
+#if HAS_RESOLVED_HAS_RESULT_GRAPH_STATE
+        offsets::has_result_graph_state = (@RESOLVED_HAS_RESULT_GRAPH_STATE@ == 1);
+#endif
+
+#if HAS_RESOLVED_GAUGE_RENDER_PLAYER_SOURCE
+        offsets::gauge_render_player_source = static_cast<offsets::gauge_render_player_source_t>(@RESOLVED_GAUGE_RENDER_PLAYER_SOURCE@);
+#endif
+
+#if HAS_RESOLVED_GAUGE_RENDER_PLAYER_STACK_OFFSET
+        offsets::gauge_render_player_stack_offset = @RESOLVED_GAUGE_RENDER_PLAYER_STACK_OFFSET@;
 #endif
     }
 };

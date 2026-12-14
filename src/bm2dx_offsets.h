@@ -33,6 +33,10 @@ namespace offsets
     extern std::ptrdiff_t gauge_data_count_offset;
     extern std::ptrdiff_t gauge_data_player_offset;
 
+    extern std::uintptr_t flat_graph_count_ptr;
+    extern std::uintptr_t flat_p1_graph_ptr;
+    extern std::uintptr_t flat_p2_graph_ptr;
+
     extern std::uintptr_t input_ptr;
 
     extern std::uintptr_t p1_groove_gauge_ptr;
@@ -60,5 +64,15 @@ namespace offsets
     extern std::uintptr_t target_return_from_result;
     extern std::uintptr_t target_quick_retry;
 
+    enum class gauge_render_player_source_t : std::uint8_t
+    {
+        rsi = 0,
+        r14 = 1,
+        stack = 2,
+    };
+
     extern bool wide_gauge_values;
+    extern bool has_result_graph_state;
+    extern gauge_render_player_source_t gauge_render_player_source;
+    extern std::ptrdiff_t gauge_render_player_stack_offset;
 }

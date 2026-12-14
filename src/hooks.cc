@@ -77,35 +77,39 @@ auto is_valid_game_type() -> bool
 {
     auto practice_trigger = false;
 
-    // step up dan practice check
-    static auto is_practice_fn = reinterpret_cast<bool (*) (void*, int, int)>(offsets::is_dan_practice_fn);
+    // step up dan practice check (introduced in IIDX 26)
     static auto in_practice = false;
 
-    auto p1_is_practice = is_practice_fn(*option_data_ptr, 0, 0);
-    auto p2_is_practice = is_practice_fn(*option_data_ptr, 1, 0);
-    auto dp_is_practice = is_practice_fn(*option_data_ptr, 0, 1);
-
-    auto is_practice = (p1_is_practice || p2_is_practice || dp_is_practice);
-
-    if (is_practice && !in_practice)
+    if (offsets::is_dan_practice_fn != 0)
     {
-        in_practice = true;
-        set_death_defying_state(false);
-        spdlog::debug("gauge shift disabled on step up dan practice");
-        return false;
-    }
+        auto is_practice_fn = reinterpret_cast<bool (*) (void*, int, int)>(offsets::is_dan_practice_fn);
 
-    if (in_practice)
-    {
-        if (!is_practice)
+        auto p1_is_practice = is_practice_fn(*option_data_ptr, 0, 0);
+        auto p2_is_practice = is_practice_fn(*option_data_ptr, 1, 0);
+        auto dp_is_practice = is_practice_fn(*option_data_ptr, 0, 1);
+
+        auto is_practice = (p1_is_practice || p2_is_practice || dp_is_practice);
+
+        if (is_practice && !in_practice)
         {
-            in_practice = false;
-            spdlog::debug("no longer in step up dan practice");
-            practice_trigger = true;
-        }
-        else
-        {
+            in_practice = true;
+            set_death_defying_state(false);
+            spdlog::debug("gauge shift disabled on step up dan practice");
             return false;
+        }
+
+        if (in_practice)
+        {
+            if (!is_practice)
+            {
+                in_practice = false;
+                spdlog::debug("no longer in step up dan practice");
+                practice_trigger = true;
+            }
+            else
+            {
+                return false;
+            }
         }
     }
 
@@ -363,20 +367,10 @@ void replacement_update_groove_gauge(int player, int note_judge)
     write_gauge_value(player_gauge_value_ptr, player_gauge_values[gauge_type]);
 }
 
-void* replacement_update_graph_data(void* a1, std::int16_t a2, std::int16_t a3)
+void record_graph_point(std::int16_t index)
 {
-    // require the correct game type
-    auto result = update_graph_data_hook.call<void*>(a1, a2, a3);
-
-    if (!is_valid_game_type())
-        return result;
-
-    // current gauge point
-    static auto last_index = -1;
-    auto index = gauge_t::gauge_point_count();
-
-    if (index == last_index)
-        return result;
+    if (index < 0 || index >= GAUGE_POINTS)
+        return;
 
     for (auto player = 0; player < 2; ++player)
     {
@@ -413,17 +407,60 @@ void* replacement_update_graph_data(void* a1, std::int16_t a2, std::int16_t a3)
                 index, player + 1, gauge_names[type], player_gauge_values[type] / 50);
         }
     }
+}
+
+void* replacement_update_graph_data(void* a1, std::int16_t a2, std::int16_t a3)
+{
+    // require the correct game type
+    auto result = update_graph_data_hook.call<void*>(a1, a2, a3);
+
+    if (!is_valid_game_type())
+        return result;
+
+    // current gauge point
+    static auto last_index = -1;
+    auto index = gauge_t::gauge_point_count();
+
+    if (index == last_index)
+        return result;
+
+    record_graph_point(index);
 
     // call the original function
     return result;
 }
 
+void replacement_update_graph_data_flat(std::int32_t tick)
+{
+    auto const index = gauge_t::gauge_point_count();
+
+    update_graph_data_hook.call(tick);
+
+    if (!is_valid_game_type())
+        return;
+
+    if (gauge_t::gauge_point_count() > index)
+        record_graph_point(index);
+}
+
 void copy_result_graph(std::int32_t* destination, std::int16_t* source)
 {
+    if (destination == nullptr)
+        return;
+
     for (int i = 0; i < GAUGE_POINTS; i++)
     {
         destination[i] = source[i];
     }
+}
+
+void write_result_graph(int player, std::int16_t* source)
+{
+    auto graph_data = (player == 0 ? gauge_t::p1_ghost_gauge(): gauge_t::p2_ghost_gauge());
+    auto result_graph_data = (player == 0 ? p1_result_graph_ptr: p2_result_graph_ptr);
+
+    std::memcpy(&graph_data->values, source, sizeof(gauge_t::ghost_gauge_t));
+    copy_result_graph(result_graph_data, source);
 }
 
 void* replacement_draw_graph_ctor(void* a1)
@@ -446,11 +483,8 @@ void* replacement_draw_graph_ctor(void* a1)
 
         auto gauge_type = dp_gauge_type.get();
         auto graph_values = (p1 ? p1_graph_values: p2_graph_values);
-        auto graph_data = (p1 ? gauge_t::p1_ghost_gauge(): gauge_t::p2_ghost_gauge());
-        auto result_graph_data = (p1 ? p1_result_graph_ptr: p2_result_graph_ptr);
 
-        std::memcpy(&graph_data->values, graph_values[gauge_type], sizeof(gauge_t::ghost_gauge_t));
-        copy_result_graph(result_graph_data, graph_values[gauge_type]);
+        write_result_graph(p1 ? 0: 1, graph_values[gauge_type]);
     }
     else
     {
@@ -459,8 +493,7 @@ void* replacement_draw_graph_ctor(void* a1)
             spdlog::debug("writing stored P1 gauge points to graph");
 
             auto gauge_type = p1_gauge_type.get();
-            std::memcpy(&gauge_t::p1_ghost_gauge()->values, p1_graph_values[gauge_type], sizeof(gauge_t::ghost_gauge_t));
-            copy_result_graph(p1_result_graph_ptr, p1_graph_values[gauge_type]);
+            write_result_graph(0, p1_graph_values[gauge_type]);
         }
 
         if (p2)
@@ -468,8 +501,7 @@ void* replacement_draw_graph_ctor(void* a1)
             spdlog::debug("writing stored P2 gauge points to graph");
 
             auto gauge_type = p2_gauge_type.get();
-            std::memcpy(&gauge_t::p2_ghost_gauge()->values, p2_graph_values[gauge_type], sizeof(gauge_t::ghost_gauge_t));
-            copy_result_graph(p2_result_graph_ptr, p2_graph_values[gauge_type]);
+            write_result_graph(1, p2_graph_values[gauge_type]);
         }
     }
 
@@ -482,10 +514,11 @@ void* replacement_result_graph_render(void* a1)
     if (!is_valid_game_type())
         return result_graph_render_hook.call<void*>(a1);
 
-    // force graph to re-render
-    auto state = reinterpret_cast<std::int32_t*>
-        (std::bit_cast<std::uintptr_t>(a1) + 0xC10);
-    auto original_state = *state;
+    // force graph to re-render (state field at +0xC10 was added in IIDX 30)
+    auto state = offsets::has_result_graph_state
+        ? reinterpret_cast<std::int32_t*>(std::bit_cast<std::uintptr_t>(a1) + 0xC10)
+        : nullptr;
+    auto original_state = (state != nullptr ? *state: 0);
 
     // poll for vefx button to cycle between other gauge graphs
     static auto last_input = std::bitset<32>();
@@ -494,7 +527,8 @@ void* replacement_result_graph_render(void* a1)
     if (input.test(19) && !last_input.test(19))
     {
         // TODO: can't remember why this is here
-        *state = 1;
+        if (state != nullptr)
+            *state = 1;
 
         // update the gauge type on the graph & copy the graph points for this gauge
         if (state_ptr->play_style == 1)
@@ -506,10 +540,8 @@ void* replacement_result_graph_render(void* a1)
 
             dp_gauge_type.set(dp_next_gauge_type);
 
-            auto graph_data = (state_ptr->p1_active ? p1_result_graph_ptr: p2_result_graph_ptr);
             auto& values = (state_ptr->p1_active ? p1_graph_values: p2_graph_values);
-
-            copy_result_graph(graph_data, values[dp_next_gauge_type]);
+            write_result_graph(state_ptr->p1_active ? 0: 1, values[dp_next_gauge_type]);
         }
         else
         {
@@ -524,8 +556,8 @@ void* replacement_result_graph_render(void* a1)
             p1_gauge_type.set(p1_next_gauge_type);
             p2_gauge_type.set(p2_next_gauge_type);
 
-            copy_result_graph(p1_result_graph_ptr, p1_graph_values[p1_next_gauge_type]);
-            copy_result_graph(p2_result_graph_ptr, p2_graph_values[p2_next_gauge_type]);
+            write_result_graph(0, p1_graph_values[p1_next_gauge_type]);
+            write_result_graph(1, p2_graph_values[p2_next_gauge_type]);
         }
     }
 
@@ -533,7 +565,8 @@ void* replacement_result_graph_render(void* a1)
 
     auto result = result_graph_render_hook.call<void*>(a1);
 
-    *state = original_state;
+    if (state != nullptr)
+        *state = original_state;
 
     return result;
 }
@@ -577,7 +610,21 @@ void hijack_gauge_textures(safetyhook::Context& ctx)
     if (option_data_ptr == nullptr)
         return;
 
-    auto const player = ctx.rsi;
+    std::uintptr_t player = ctx.rsi;
+
+    switch (offsets::gauge_render_player_source)
+    {
+        case offsets::gauge_render_player_source_t::r14:
+            player = ctx.r14;
+            break;
+        case offsets::gauge_render_player_source_t::stack:
+            player = *reinterpret_cast<std::uint32_t*>(ctx.rsp + offsets::gauge_render_player_stack_offset);
+            break;
+        case offsets::gauge_render_player_source_t::rsi:
+        default:
+            player = ctx.rsi;
+            break;
+    }
 
     if (player != PLAYER_1 && player != PLAYER_2)
         return;

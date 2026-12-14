@@ -59,8 +59,12 @@ void iidx_gsm_load(HMODULE bm2dx)
     p1_groove_gauge_ptr = reinterpret_cast<decltype(p1_groove_gauge_ptr)>(offsets::p1_groove_gauge_ptr);
     p2_groove_gauge_ptr = reinterpret_cast<decltype(p2_groove_gauge_ptr)>(offsets::p2_groove_gauge_ptr);
 
-    p1_result_graph_ptr = reinterpret_cast<decltype(p1_result_graph_ptr)>(offsets::p1_result_graph_ptr);
-    p2_result_graph_ptr = reinterpret_cast<decltype(p2_result_graph_ptr)>(offsets::p2_result_graph_ptr);
+    p1_result_graph_ptr = (offsets::p1_result_graph_ptr != 0)
+        ? reinterpret_cast<decltype(p1_result_graph_ptr)>(offsets::p1_result_graph_ptr)
+        : nullptr;
+    p2_result_graph_ptr = (offsets::p2_result_graph_ptr != 0)
+        ? reinterpret_cast<decltype(p2_result_graph_ptr)>(offsets::p2_result_graph_ptr)
+        : nullptr;
 
     p1_chart_judgement_ptr = reinterpret_cast<decltype(p1_chart_judgement_ptr)>(offsets::p1_chart_judgement_ptr);
     p2_chart_judgement_ptr = reinterpret_cast<decltype(p2_chart_judgement_ptr)>(offsets::p2_chart_judgement_ptr);
@@ -78,7 +82,10 @@ void iidx_gsm_load(HMODULE bm2dx)
     // install hooks
     calculate_chart_judge_hook = safetyhook::create_inline(offsets::target_calculate_chart_judge, replacement_calculate_chart_judge);
     update_groove_gauge_hook = safetyhook::create_inline(offsets::target_update_groove_gauge, replacement_update_groove_gauge);
-    update_graph_data_hook = safetyhook::create_inline(offsets::target_update_graph_data, replacement_update_graph_data);
+    if (offsets::flat_graph_count_ptr != 0)
+        update_graph_data_hook = safetyhook::create_inline(offsets::target_update_graph_data, replacement_update_graph_data_flat);
+    else
+        update_graph_data_hook = safetyhook::create_inline(offsets::target_update_graph_data, replacement_update_graph_data);
     draw_graph_ctor_hook = safetyhook::create_inline(offsets::target_draw_graph_ctor, replacement_draw_graph_ctor);
     result_graph_render_hook = safetyhook::create_inline(offsets::target_result_graph_render, replacement_result_graph_render);
     return_from_result_hook = safetyhook::create_inline(offsets::target_return_from_result, replacement_return_from_result);

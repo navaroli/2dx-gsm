@@ -30,6 +30,7 @@ extern SafetyHookInline quick_retry_hook;
 extern void* replacement_calculate_chart_judge (std::int64_t, std::int64_t);
 extern void replacement_update_groove_gauge (std::int32_t, std::int32_t);
 extern void* replacement_update_graph_data (void*, std::int16_t, std::int16_t);
+extern void replacement_update_graph_data_flat (std::int32_t);
 extern void* replacement_draw_graph_ctor (void*);
 extern void* replacement_result_graph_render (void*);
 extern void* replacement_return_from_result (void*);

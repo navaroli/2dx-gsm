@@ -27,6 +27,10 @@ namespace offsets
     std::ptrdiff_t gauge_data_count_offset = 0;
     std::ptrdiff_t gauge_data_player_offset = 0;
 
+    std::uintptr_t flat_graph_count_ptr = 0;
+    std::uintptr_t flat_p1_graph_ptr = 0;
+    std::uintptr_t flat_p2_graph_ptr = 0;
+
     std::uintptr_t input_ptr = 0;
 
     std::uintptr_t p1_groove_gauge_ptr = 0;
@@ -55,6 +59,9 @@ namespace offsets
     std::uintptr_t target_quick_retry = 0;
 
     bool wide_gauge_values = false;
+    bool has_result_graph_state = true;
+    gauge_render_player_source_t gauge_render_player_source = gauge_render_player_source_t::rsi;
+    std::ptrdiff_t gauge_render_player_stack_offset = 0;
 
     void resolve(HMODULE base)
     {
