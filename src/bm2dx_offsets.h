@@ -75,4 +75,6 @@ namespace offsets
     extern bool has_result_graph_state;
     extern gauge_render_player_source_t gauge_render_player_source;
     extern std::ptrdiff_t gauge_render_player_stack_offset;
+    extern std::int32_t game_type_step_up;
+    extern std::int32_t game_type_premium_free;
 }

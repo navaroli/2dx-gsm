@@ -62,6 +62,8 @@ namespace offsets
     bool has_result_graph_state = true;
     gauge_render_player_source_t gauge_render_player_source = gauge_render_player_source_t::rsi;
     std::ptrdiff_t gauge_render_player_stack_offset = 0;
+    std::int32_t game_type_step_up = 5;
+    std::int32_t game_type_premium_free = 6;
 
     void resolve(HMODULE base)
     {
@@ -95,7 +97,13 @@ namespace offsets
         }
 
         if (active == nullptr)
+        {
+            spdlog::error("unsupported game version (SizeOfCode=0x{:08X}, AddressOfEntryPoint=0x{:08X}, SizeOfImage=0x{:08X})",
+                nt->OptionalHeader.SizeOfCode,
+                nt->OptionalHeader.AddressOfEntryPoint,
+                nt->OptionalHeader.SizeOfImage);
             throw std::runtime_error("unsupported game version");
+        }
 
         spdlog::info("preflight checks passed, let's rock!");
 

@@ -25,6 +25,8 @@ std::string config_get_module(const std::filesystem::path& path)
     // common arcade names
     if (GetModuleHandleA("bm2dx_omni.dll") != nullptr)
         return "bm2dx_omni.dll";
+    if (GetModuleHandleA("bm2dx_omnimix.dll") != nullptr)
+        return "bm2dx_omnimix.dll";
 
     return "bm2dx.dll";
 }

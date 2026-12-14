@@ -116,7 +116,7 @@ auto is_valid_game_type() -> bool
     static auto patch_enabled = false;
 
     auto game_type = state_ptr->game_type;
-    auto patch_state = (game_type == 5 || game_type == 6); // STEP UP, PREMIUM FREE
+    auto patch_state = (game_type == offsets::game_type_step_up || game_type == offsets::game_type_premium_free); // STEP UP, PREMIUM FREE
 
     // enable and disable the patch depending on the game type & play style
     static auto last_game_type = -1;
